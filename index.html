@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Walk through a menu-based WhatsApp chatbot simulation for a fictional craft studio. Explore nested questions, back navigation and session exit without any account."
+    />
+    <title>WhatsApp Chatbot Simulator with an Interactive FAQ Menu | Wirebrain</title>
+    <link rel="canonical" href="https://onchainalpha.github.io/whatsapp-chatbot/" />
+    <link rel="stylesheet" href="demo.css" />
+    <script src="model.js"></script>
+    <style>
+      body {
+        --accent: #a8d7ff;
+      }
+      .row {
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .grid {
+        margin-top: 24px;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 15px 0;
+      }
+      button,
+      select,
+      input[type="text"],
+      textarea {
+        font: inherit;
+        padding: 8px 12px;
+        border-radius: 6px;
+        border: 1px solid #465963;
+        background: var(--bg);
+        color: inherit;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button {
+        color: var(--accent);
+        font-size: 14px;
+      }
+      button.primary {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      textarea {
+        font: 14px/1.5 var(--mono);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin: 9px 0;
+        width: 100%;
+        display: block;
+        resize: vertical;
+      }
+      select,
+      input[type="text"] {
+        width: 100%;
+        height: auto;
+        margin: 6px 0 0;
+      }
+      input[type="text"] {
+        cursor: text;
+      }
+      .field {
+        display: block;
+        margin: 12px 0;
+        font-size: 15px;
+      }
+      .check {
+        margin: 14px 0;
+        font-size: 15px;
+      }
+      .check input {
+        flex-shrink: 0;
+      }
+      .step {
+        border-top: 1px solid var(--line);
+        padding: 13px 0;
+      }
+      .step p,
+      .explain {
+        font-size: 14px;
+        white-space: pre-wrap;
+        margin-top: 5px;
+      }
+      .step strong {
+        font-weight: 500;
+        line-height: 1.35;
+        font-size: 17px;
+      }
+      .step .tag {
+        display: block;
+        margin-bottom: 5px;
+      }
+      .warn {
+        color: var(--warm);
+      }
+      .tag,
+      #result,
+      strong,
+      p,
+      code,
+      article {
+        overflow-wrap: anywhere;
+      }
+      .bubble {
+        background: #214039;
+        border-radius: 14px 14px 14px 3px;
+        padding: 14px 17px;
+        margin: 12px 0;
+        white-space: pre-wrap;
+        color: #f2f6f5;
+      }
+      .bubble.visitor {
+        background: var(--bg);
+        border-radius: 14px 14px 3px 14px;
+        margin-left: 28px;
+      }
+      article h2 {
+        margin-bottom: 12px;
+      }
+      .row h2 {
+        margin-bottom: 0;
+      }
+      article .row:first-child {
+        margin-bottom: 16px;
+      }
+      @media (max-width: 500px) {
+        select,
+        button,
+        input[type="text"],
+        textarea {
+          font-size: 13px;
+        }
+        button {
+          padding: 7px 10px;
+        }
+      }
+      .options button {
+        display: block;
+        width: 100%;
+        margin-top: 8px;
+        text-align: left;
+      }
+      #exit {
+        color: var(--warm);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="https://wirebrain.onchainbureau.com/">
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 16 16"
+            width="32"
+            height="32"
+          >
+            <rect width="16" height="16" fill="#07090B" />
+            <path
+              fill="#F3F2ED"
+              d="M8,2L10.25,2C11.955,2 13,3.045 13,4.75L13,6.25L11.75,7.5L14,9L14,11.25C14,12.955 12.955,14 11.25,14L8,14ZM4.75,2L6,2L6,14L4.75,14C3.045,14 2,12.955 2,11.25L2,4.75C2,3.045 3.045,2 4.75,2Z"
+            />
+          </svg>
+          Wirebrain <span>by Onchain Bureau</span>
+        </a>
+        <span class="tag">FAQ bot / Simulation</span>
+      </header>
+      <h1>Try a <em>WhatsApp chatbot</em></h1>
+      <p class="lead">
+        Explore a fictional print studio’s FAQ. Pick a question, follow the menu one step deeper and
+        inspect the conversation path.
+      </p>
+      <noscript>Turn on JavaScript to try this example.</noscript>
+      <div class="grid">
+        <article>
+          <div class="row">
+            <h2>Paper Kite Studio</h2>
+            <span class="tag">Chat preview</span>
+          </div>
+          <div id="chat"></div>
+          <div id="options" class="options"></div>
+        </article>
+        <article>
+          <div class="row">
+            <h2>Decision path</h2>
+            <span id="level" class="tag"></span>
+          </div>
+          <div id="trail"></div>
+          <div class="toolbar">
+            <button id="back">Back</button><button id="home">Main menu</button
+            ><button id="exit">Exit chat</button>
+          </div>
+          <p class="explain" id="hint"></p>
+        </article>
+      </div>
+      <p class="result" id="result" role="status"></p>
+      <p class="note">
+        The answers come from a fixed fictional FAQ. Exit clears the current path. No chat history,
+        reminders or live bot connection are created. Independent Wirebrain simulation with
+        fictional data. No accounts, external connections or messages sent.
+      </p>
+    </main>
+    <footer>
+      <p>
+        Want the rest of the code?
+        <a href="mailto:info@onchainbureau.com?subject=GitHub%20%2F%20whatsapp-chatbot"
+          >Email Onchain Bureau</a
+        >
+        or ask about joining <a href="https://t.me/web3bdhub">Web3 BD Hub</a> by referral.
+      </p>
+      <a href="https://wirebrain.onchainbureau.com/">Explore Wirebrain ↗</a>
+    </footer>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const put = (id, value) => {
+        get(id).textContent = value;
+      };
+      let path = [];
+      function bubble(text, visitor = false) {
+        const p = document.createElement("p");
+        p.className = visitor ? "bubble visitor" : "bubble";
+        p.textContent = text;
+        get("chat").append(p);
+      }
+      function choose(action) {
+        path = faqStep(path, action);
+        render();
+      }
+      function render() {
+        const node = faqView(path);
+        const closed = path === null;
+        get("chat").replaceChildren();
+        get("trail").replaceChildren();
+        get("options").replaceChildren();
+        if (closed) bubble(node.text);
+        else
+          for (let i = 0; i <= path.length; i++) {
+            const step = faqView(path.slice(0, i));
+            if (i) bubble(step.label, true);
+            bubble(step.text);
+            const item = document.createElement("div");
+            item.className = "step";
+            const marker = document.createElement("span");
+            marker.className = "tag";
+            marker.textContent = "Step " + (i + 1);
+            const label = document.createElement("strong");
+            label.textContent = step.label;
+            item.append(marker, label);
+            get("trail").append(item);
+          }
+        for (const item of node.choices) {
+          const button = document.createElement("button");
+          button.id = item.id;
+          button.textContent = item.label;
+          button.onclick = () => choose(item.id);
+          get("options").append(button);
+        }
+        get("back").disabled = closed || !path.length;
+        get("exit").disabled = closed;
+        put("home", closed ? "Start again" : "Main menu");
+        put("level", closed ? "Closed" : node.choices.length ? "Menu" : "Answer");
+        put(
+          "hint",
+          closed
+            ? "The path was cleared. Start again for a new session."
+            : node.choices.length
+              ? "Choose a question to follow a branch."
+              : "This answer ends the branch. Go back or exit the simulation.",
+        );
+        put(
+          "result",
+          closed
+            ? "Chat closed. No more replies."
+            : node.label + " · " + (node.choices.length ? "Choose a topic." : "Answer displayed."),
+        );
+      }
+      get("back").onclick = () => choose("back");
+      get("home").onclick = () => choose("restart");
+      get("exit").onclick = () => choose("exit");
+      render();
+    </script>
+  </body>
+</html>
